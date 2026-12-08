@@ -1,5 +1,9 @@
 services:
   frontend:
+    # Come back after a host reboot or a crash; a stack stopped on purpose
+    # (docker compose stop/down) stays stopped. Without it WireGuard stayed
+    # down after a reboot and every game start failed.
+    restart: unless-stopped
     build:
       context: ./has-frontend
     ports:
@@ -8,6 +12,7 @@ services:
       - backend
 
   backend:
+    restart: unless-stopped
     build:
       context: ./has-backend
     # Not published to the host: the frontend nginx proxies /api/ to backend:8080
@@ -24,6 +29,7 @@ services:
       - database
 
   database:
+    restart: unless-stopped
     image: postgres:15-alpine
     # The backend reaches it internally as jdbc:postgresql://database:5432/has.
     # Bound to loopback only for a backend run on the host (./gradlew bootRun),
@@ -38,6 +44,7 @@ services:
       - db-data:/var/lib/postgresql/data
 
   adminer:
+    restart: unless-stopped
     image: adminer:latest
     # Admin-only DB UI: bound to loopback so it is reachable from the host
     # (e.g. via SSH tunnel) but never from the LAN or the game network.
@@ -47,6 +54,7 @@ services:
       - database
 
   wireguard-server:
+    restart: unless-stopped
     build:
       context: ./has-vpn
     # Fixed name: the backend runs wg commands in this container by name

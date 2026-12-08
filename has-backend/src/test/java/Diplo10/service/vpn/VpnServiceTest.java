@@ -119,4 +119,25 @@ class VpnServiceTest {
             return callback;
         });
     }
+
+    @Test
+    @DisplayName("requireAvailable turns an unreachable VPN manager into a 503 error")
+    void requireAvailableFailsWhenTheManagerIsDown() {
+        VpnManagerClient manager = mock(VpnManagerClient.class);
+        when(manager.instanceId()).thenThrow(new RuntimeException("wireguard-server: unknown host"));
+        VpnService service = new VpnService(docker, manager, playerRepository);
+
+        assertThatThrownBy(service::requireAvailable)
+                .isInstanceOf(Diplo10.exception.VpnUnavailableException.class)
+                .hasMessageContaining("VPN server is not running");
+    }
+
+    @Test
+    @DisplayName("requireAvailable passes when the VPN manager answers")
+    void requireAvailablePassesWhenTheManagerAnswers() {
+        VpnManagerClient manager = mock(VpnManagerClient.class);
+        when(manager.instanceId()).thenReturn("abc123");
+
+        new VpnService(docker, manager, playerRepository).requireAvailable();
+    }
 }

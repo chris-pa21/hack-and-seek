@@ -29,15 +29,21 @@ public class GameService {
 
     /**
      * Starts a game, all or nothing: a game is only fair if every team has a
-     * container, so any failure tears down what was already created and leaves
-     * the game in its lobby state rather than running and unplayable.
+     * container its players can reach, so any failure, including in the VPN
+     * steps, tears down what was already created and leaves the game in its
+     * lobby state rather than running and unplayable. The database changes
+     * roll back with the transaction, but containers and networks do not, so
+     * they are removed here explicitly.
      */
     @Transactional
     public Game startGame(Game game) {
+        // Without WireGuard nobody could reach the containers; refuse before
+        // creating anything (503)
+        vpnService.requireAvailable();
+
         // Create one shared network for the entire game
         String networkId = networkService.createIsolatedNetwork(game);
 
-        // Start a container for each team
         try {
             for (Team team : game.getTeam_list()) {
                 orchestrationService.setupTeamContainer(game, team, networkId);
@@ -46,22 +52,35 @@ public class GameService {
                     vpnService.ensureVpnConfig(p);
                 }
             }
+            // Attach WireGuard to the network
+            vpnService.includeNetwork(networkId);
+            // Add per-player firewall rules
+            vpnService.authorizeGameAccess(game, networkId);
         } catch (Exception e) {
             System.err.println("Failed to start game " + game.getName() + ": " + e.getMessage());
-            orchestrationService.terminateGame(game);
+            undoStart(game, networkId);
             throw new IllegalStateException(
                     "Could not start the game: " + e.getMessage() + ". No teams were started.");
         }
 
         game.setStarted_at(LocalDateTime.now());
-        game = gameRepository.save(game);
+        return gameRepository.save(game);
+    }
 
-        // Attach WireGuard to the network
-        vpnService.includeNetwork(networkId);
-        // Add per-player firewall rules
-        vpnService.authorizeGameAccess(game, networkId);
-
-        return game;
+    /**
+     * Removes what a failed start created, in the same order as a teardown:
+     * grants first (best effort, some may not exist yet), then WireGuard off
+     * the network, then containers and network.
+     */
+    private void undoStart(Game game, String networkId) {
+        try {
+            vpnService.revokeGameAccess(game, networkId);
+        } catch (Exception e) {
+            System.err.println("Could not revoke VPN access while undoing the start of "
+                    + game.getName() + ": " + e.getMessage());
+        }
+        vpnService.excludeNetwork(networkId);
+        orchestrationService.terminateGame(game);
     }
 
     public void endGame(Game game, Team winner) {

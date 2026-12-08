@@ -41,6 +41,22 @@ public class VpnService {
     }
 
     /**
+     * Fails fast when the VPN manager does not answer. It runs inside the
+     * WireGuard container, so no answer means WireGuard is down, and a game
+     * started now would be unreachable for its players. Checked before a game
+     * creates anything, so the caller gets a clear 503 instead of a half-built
+     * game.
+     */
+    public void requireAvailable() {
+        try {
+            vpnManagerClient.instanceId();
+        } catch (Exception e) {
+            throw new VpnUnavailableException(
+                    "The VPN server is not running, so the game cannot start. Try again shortly.");
+        }
+    }
+
+    /**
      * Attaches the WireGuard container to a game's Docker network so it can
      * route traffic to/from challenge containers.
      */

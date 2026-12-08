@@ -1,5 +1,6 @@
 package Diplo10.service;
 
+import Diplo10.exception.VpnUnavailableException;
 import Diplo10.entity.Game;
 import Diplo10.entity.Player;
 import Diplo10.entity.Team;
@@ -124,6 +125,40 @@ class GameServiceTest {
         verify(orchestrationService).setupTeamContainer(game, alpha, NETWORK_ID);
         verify(orchestrationService).terminateGame(game);
         assertThat(game.getStarted_at()).isNull();
+    }
+
+    @Test
+    @DisplayName("a game is not started while the VPN is down, and nothing is created")
+    void startGameRefusedWhileVpnIsDown() {
+        doThrow(new VpnUnavailableException("The VPN server is not running"))
+                .when(vpnService).requireAvailable();
+
+        assertThatThrownBy(() -> gameService.startGame(game))
+                .isInstanceOf(VpnUnavailableException.class);
+
+        verify(networkService, never()).createIsolatedNetwork(any());
+        verify(orchestrationService, never()).setupTeamContainer(any(), any(), anyString());
+        assertThat(game.getStarted_at()).isNull();
+    }
+
+    @Test
+    @DisplayName("a VPN step failing after the containers started removes them and the network again")
+    void startGameRollsBackWhenTheVpnFailsMidway() {
+        when(networkService.createIsolatedNetwork(game)).thenReturn(NETWORK_ID);
+        doThrow(new RuntimeException("wireguard-server: unknown host"))
+                .when(vpnService).authorizeGameAccess(game, NETWORK_ID);
+
+        assertThatThrownBy(() -> gameService.startGame(game))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Could not start the game");
+
+        assertThat(game.getStarted_at()).isNull();
+        verify(gameRepository, never()).save(any());
+        // same order as a teardown, so Docker can delete the network
+        InOrder order = inOrder(vpnService, orchestrationService);
+        order.verify(vpnService).revokeGameAccess(game, NETWORK_ID);
+        order.verify(vpnService).excludeNetwork(NETWORK_ID);
+        order.verify(orchestrationService).terminateGame(game);
     }
 
     // ── ending ──────────────────────────────────────────────────────────

@@ -129,6 +129,20 @@ describe('Game Detail Page', () => {
       cy.contains('button', 'Start Game').should('not.exist')
     })
 
+    it('shows why the start failed, e.g. the VPN server is down', () => {
+      cy.intercept('POST', '/api/games/1/start', {
+        statusCode: 503,
+        body: { status: 503, message: 'The VPN server is not running, so the game cannot start. Try again shortly.' },
+      }).as('startGame')
+      cy.on('window:confirm', () => true)
+
+      cy.contains('button', 'Start Game').click()
+      cy.wait('@startGame')
+
+      cy.contains('The VPN server is not running')
+      cy.contains('button', 'Start Game').should('be.visible')
+    })
+
   })
 
   // ── Running View ───────────────────────────────────────────────────────

@@ -13,6 +13,7 @@ const gameId = route.params.id
 const game = ref(null)
 const isLoading = ref(true)
 const isStarting = ref(false)
+const startError = ref('')
 const flagInput = ref('')
 const flagMessage = ref('')
 const flagError = ref(false)
@@ -125,11 +126,14 @@ const fetchGame = async (silent = false) => {
 const startGame = async () => {
   if (!confirm('Are you sure you want to start the game? This cannot be undone.')) return
   isStarting.value = true
+  startError.value = ''
   try {
     const response = await GameService.startGame(gameId)
     game.value = response.data
     await fetchCredentials()
   } catch (error) {
+    // the backend explains why, e.g. that the VPN server is not running
+    startError.value = error.response?.data?.message || 'Could not start the game.'
     console.error('Failed to start game:', error)
   } finally {
     isStarting.value = false
@@ -326,6 +330,9 @@ onUnmounted(() => {
             {{ isStarting ? 'Starting...' : 'Start Game' }}
           </button>
         </div>
+        <p v-if="isCreator && startError" class="text-center text-[#fca5a5] text-sm pt-2">
+          {{ startError }}
+        </p>
         <div v-else class="text-center text-gray-500 text-sm pt-4">
           Waiting for the game creator to start the game...
         </div>

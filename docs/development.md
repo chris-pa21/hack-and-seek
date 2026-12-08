@@ -85,9 +85,9 @@ not published.
 
 | Part | Command | Scope | Needs |
 |---|---|---|---|
-| Backend | `cd has-backend && ./gradlew test` | 155 tests (JUnit 5, Spring Boot Test) | nothing: H2 in memory, Docker mocked |
+| Backend | `cd has-backend && ./gradlew test` | 159 tests (JUnit 5, Spring Boot Test) | nothing: H2 in memory, Docker mocked |
 | VPN manager | `pytest has-vpn` | 39 tests | `flask`, `pytest`; `run_cmd` is stubbed, no iptables runs |
-| Frontend | `cd has-frontend && npm run dev`, then `npm run cy:run` | 73 Cypress e2e tests: `auth`, `home`, `dashboard`, `game-detail` | a running Vite server; the API is stubbed with `cy.intercept`, no backend needed |
+| Frontend | `cd has-frontend && npm run dev`, then `npm run cy:run` | 74 Cypress e2e tests: `auth`, `home`, `dashboard`, `game-detail` | a running Vite server; the API is stubbed with `cy.intercept`, no backend needed |
 
 ### CI
 
@@ -135,7 +135,7 @@ are reachable through an SSH tunnel, e.g. `ssh -L 8081:127.0.0.1:8081 <server>`.
 | Symptom | Cause |
 |---|---|
 | `docker compose up` aborts with "set VPN_MANAGER_TOKEN in .env" | required value missing in `.env` |
-| VPN config returns `503` | WireGuard container is not running or still starting |
+| VPN config download or game start returns `503` ("VPN server is not running") | WireGuard container is not running or still starting; `docker compose up -d` starts it. All services restart on their own after a reboot (`restart: unless-stopped`). |
 | Database container does not start | `PASSWORD` too simple |
 | Players reach nothing after a WireGuard restart | wait about 20–30 s until `VpnResyncService` has restored everything |
 | All players are logged out | the backend was restarted; sessions live in memory only |

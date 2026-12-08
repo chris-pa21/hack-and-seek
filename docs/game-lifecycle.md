@@ -38,9 +38,12 @@ players from their friends (and can add themselves).
 ## 2. Start
 
 `POST /api/games/{id}/start`, only by the creator and only if the game has
-not been started and has teams. Starting is **all or nothing**: a game is only
-fair if every team has its container. If a step fails, the backend removes the
-containers already created and the game stays in the lobby.
+not been started and has teams. First the backend checks that the VPN server
+answers; if not, the start is refused with `503` and nothing is created.
+Starting is **all or nothing**: a game is only fair if every team has a
+container its players can reach. If any step fails, including the VPN steps,
+the backend removes the firewall rules, detaches WireGuard and deletes the
+containers and the network again; the game stays in the lobby.
 
 ```mermaid
 sequenceDiagram

@@ -75,13 +75,8 @@ services:
       - PEERDNS=8.8.8.8
       - INTERNAL_SUBNET=10.8.19.0/24
       - VPN_MANAGER_TOKEN=${VPN_MANAGER_TOKEN:?set VPN_MANAGER_TOKEN in .env}
-      # - ALLOWEDIPS=10.8.19.0/24 
     volumes:
       - ./config/server:/config
-  # for now there is no need for a network we just use the default
-  #networks:
-  #  network:
-  #    driver: bridge
 
 volumes:
   # Named, so the data survives "docker compose down" (the image's anonymous

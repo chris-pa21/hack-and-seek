@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: has-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      # H2 in memory and mocked Docker: no database or Docker needed
+      - run: ./gradlew test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-report
+          path: has-backend/build/reports/tests/test/
+
+  vpn-manager:
+    name: VPN manager tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install flask pytest
+      # run_cmd is stubbed, no iptables command runs
+      - run: pytest has-vpn
+
+  frontend:
+    name: Frontend build and Cypress tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # installs dependencies, builds, starts the Vite dev server and runs
+      # Cypress against it; the specs stub the API, so no backend is needed
+      - uses: cypress-io/github-action@v6
+        with:
+          working-directory: has-frontend
+          build: npm run build
+          start: npm run dev
+          wait-on: 'http://localhost:5173'
+          # off in cypress.config.js for local runs; useful as a CI artifact
+          config: screenshotOnRunFailure=true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: has-frontend/cypress/screenshots/
+          if-no-files-found: ignore
+
+  docker-build:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    # Compose refuses to read the file while required values are missing;
+    # these are dummies, nothing is started
+    env:
+      PASSWORD: ci-password
+      VPN_MANAGER_TOKEN: ci-token
+      VPN_SERVER_ENDPOINT: ci.invalid:51820
+      FRONTEND_PORT: '80'
+      WIREGUARD_PORT: '51820'
+      ADMINER_PORT: '8081'
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - name: Build challenge images
+        run: |
+          for c in ping-me note-keeper leaky-blog; do
+            docker build -t "$c" "images/$c"
+          done

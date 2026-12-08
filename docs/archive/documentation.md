@@ -1,7 +1,7 @@
-> **Archiv – veraltet.** Diese englische Dokumentation stammt aus einem
-> früheren Stand des Projekts und wird nicht mehr gepflegt; einige Angaben
-> (z. B. Ports und Umgebungsvariablen) stimmen nicht mehr. Die aktuelle
-> Dokumentation liegt in [docs/](../) und im [README](../../README.md).
+> **Archive – outdated.** This documentation describes an earlier state of
+> the project and is no longer maintained; some details (e.g. ports and
+> environment variables) are wrong by now. The current documentation is in
+> [docs/](../) and the [README](../../README.md).
 
 # Hack & Seek — Project Documentation
 

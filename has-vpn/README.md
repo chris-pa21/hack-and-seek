@@ -1,20 +1,20 @@
 # has-vpn
 
-WireGuard-Server der Plattform, erweitert um den VPN-Manager.
+The platform's WireGuard server, extended with the VPN manager.
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
-| `Dockerfile` | baut auf `linuxserver/wireguard` auf, installiert Flask und startet den VPN-Manager als zusätzlichen Dienst im Container |
-| `vpn-manager.py` | kleine Flask-API auf Port 9999 (nicht veröffentlicht), über die das Backend die iptables-Regeln setzt: welcher Spieler welches Spiel-Netzwerk erreicht |
-| `test_vpn_manager.py` | Tests für den VPN-Manager; `iptables` wird dabei nicht ausgeführt |
+| `Dockerfile` | builds on `linuxserver/wireguard`, installs Flask and starts the VPN manager as an additional service in the container |
+| `vpn-manager.py` | small Flask API on port 9999 (not published) that the backend uses to set the iptables rules: which player may reach which game network |
+| `test_vpn_manager.py` | tests for the VPN manager; no `iptables` command is run |
 
 ```bash
-pytest has-vpn          # aus dem Hauptordner, braucht flask und pytest
+pytest has-vpn          # from the repository root, needs flask and pytest
 ```
 
-Der Container wird über `docker-compose.yml` gestartet (Dienst
-`wireguard-server`, Containername `has-wireguard-server`). Die
-Server-Schlüssel liegen in `config/server/` auf dem Host.
+The container is started through `docker-compose.yml` (service
+`wireguard-server`, container name `has-wireguard-server`). The server keys
+live in `config/server/` on the host.
 
-Wie Schlüssel, Firewall-Regeln und die Wiederherstellung nach einem Neustart
-funktionieren: [docs/vpn-und-isolation.md](../docs/vpn-und-isolation.md).
+How keys, firewall rules and the recovery after a restart work:
+[docs/vpn-and-isolation.md](../docs/vpn-and-isolation.md).

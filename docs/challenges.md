@@ -1,32 +1,31 @@
 # Challenges
 
-Eine Challenge ist ein Docker-Image mit einem absichtlich verwundbaren Dienst.
-Jedes Team bekommt beim Spielstart einen eigenen Container daraus, verteidigt
-ihn und greift die Container der anderen Teams an. Wie ein Spiel abläuft,
-beschreibt [spielablauf.md](spielablauf.md).
+A challenge is a Docker image with a deliberately vulnerable service. On game
+start every team gets its own container from the challenge chosen for it,
+defends it and attacks the other teams' containers. How a game runs is
+described in [game-lifecycle.md](game-lifecycle.md).
 
-## Mitgelieferte Challenges
+## Included challenges
 
-| Challenge | Dienst | Schwierigkeit | Punkte |
+| Challenge | Service | Difficulty | Points |
 |---|---|---|---|
-| `ping-me` | Netzwerk-Diagnose-Webseite (nginx, PHP) | 1 | 100 |
-| `note-keeper` | Notiz-App (nginx, PHP) | 1 | 100 |
-| `leaky-blog` | persönlicher Blog (nginx) | 1 | 100 |
+| `ping-me` | network diagnostics website (nginx, PHP) | 1 | 100 |
+| `note-keeper` | note-taking app (nginx, PHP) | 1 | 100 |
+| `leaky-blog` | personal blog (nginx) | 1 | 100 |
 
-Alle basieren auf Ubuntu 22.04 und bieten einen Webdienst auf Port 80 und SSH
-auf Port 22. Die Schwachstellen werden hier bewusst nicht beschrieben.
+All are based on Ubuntu 22.04 and offer a web service on port 80 and SSH on
+port 22. Their vulnerabilities are deliberately not described here.
 
-> **Hinweis:** Die drei Challenges sind Beispiele, die zeigen, wie eine
-> Challenge aufgebaut ist. Weil das Repository öffentlich ist, lassen sich
-> ihre Schwachstellen im Quellcode nachlesen. Das ist kein Problem: Für ein
-> echtes Spiel erstellt man eigene Challenges, siehe
-> [eigene-challenge-erstellen.md](eigene-challenge-erstellen.md).
+> **Note:** the three challenges are examples that show how a challenge is
+> built. Since the repository is public, their vulnerabilities can be read in
+> the source code. That is not a problem: real games use new challenges, see
+> [creating-challenges.md](creating-challenges.md).
 
-## Images bauen
+## Building the images
 
-Docker Compose baut die Challenges **nicht** mit. Sie müssen einmal (und nach
-jeder Änderung) gebaut werden; der Image-Name ist der Name, unter dem die
-Challenge in der Oberfläche erscheint:
+Docker Compose does **not** build the challenges. They have to be built once
+(and after every change); the image name is the name the challenge appears
+under in the UI:
 
 ```bash
 for c in ping-me note-keeper leaky-blog; do
@@ -34,43 +33,42 @@ for c in ping-me note-keeper leaky-blog; do
 done
 ```
 
-Das Backend findet jedes lokale Image mit dem Label `type=challenge`
-automatisch; ein Neustart ist nicht nötig.
+The backend finds every local image with the label `type=challenge`
+automatically; no restart is needed.
 
-## Aufbau einer Challenge
+## Structure of a challenge
 
 ```
 images/<name>/
 ├── Dockerfile
-├── entrypoint.sh     # startet die Dienste, SSH im Vordergrund
-├── healthcheck.sh    # prüft, ob der Dienst noch funktioniert
-└── html/             # Inhalte des Webdienstes
+├── entrypoint.sh     # starts the services, SSH in the foreground
+├── healthcheck.sh    # checks that the service still works
+└── html/             # content of the web service
 ```
 
 ### Labels
 
-| Label | Pflicht | Bedeutung |
+| Label | Required | Meaning |
 |---|---|---|
-| `type="challenge"` | ja | macht das Image zur Challenge; ohne das Label wird es nicht angeboten und beim Erstellen eines Spiels abgelehnt |
-| `flag_path` | empfohlen | absoluter Pfad, an den das Backend die Flag schreibt, z. B. `/home/admin/flag.txt`. Fehlt er oder ist er unsicher (alles außer `A–Z a–z 0–9 . _ / -`, `..` oder ein `/` am Ende), gilt `/home/flag.txt`. |
-| `points` | nein | Punkte für das Erbeuten der Flag, Standard 100 |
-| `difficulty` | nein | Schwierigkeit zur Anzeige, Standard 0 |
+| `type="challenge"` | yes | makes the image a challenge; without it the image is not offered and is rejected when a game is created |
+| `flag_path` | recommended | absolute path the backend writes the flag to, e.g. `/home/admin/flag.txt`. If it is missing or unsafe (anything other than `A–Z a–z 0–9 . _ / -`, `..` or a trailing `/`), `/home/flag.txt` is used. |
+| `points` | no | points for capturing the flag, default 100 |
+| `difficulty` | no | difficulty shown in the UI, default 0 |
 
-### Was das Backend beim Start setzt
+### What the backend sets on start
 
-- **Flag:** eine zufällige `HAS{…}`-Flag, geschrieben als `root` nach
-  `flag_path`. Eine Flag, die schon im Image steht, wird überschrieben;
-  Besitzer und Rechte der Datei bleiben, wie das Dockerfile sie gesetzt hat.
-- **Root-Passwort:** 24 zufällige Zeichen per `chpasswd`. Das Passwort im
-  Dockerfile ist nur ein Platzhalter.
-- **Grenzen:** 128 MB RAM, 0,5 CPU, Neustart-Policy `unless-stopped`, nur das
-  Netzwerk des Spiels.
+- **Flag:** a random `HAS{…}` flag, written as `root` to `flag_path`. A flag
+  already in the image is overwritten; owner and permissions of the file stay
+  as the Dockerfile set them.
+- **Root password:** 24 random characters via `chpasswd`. The password in the
+  Dockerfile is only a placeholder.
+- **Limits:** 128 MB RAM, 0.5 CPU, restart policy `unless-stopped`, only the
+  game's network.
 
 ### `entrypoint.sh`
 
-Startet die Dienste und hält den Container am Leben. Die mitgelieferten
-Challenges starten nginx (und PHP-FPM) im Hintergrund und `sshd -D` im
-Vordergrund:
+Starts the services and keeps the container alive. The included challenges
+start nginx (and PHP-FPM) in the background and `sshd -D` in the foreground:
 
 ```bash
 #!/bin/bash
@@ -78,20 +76,19 @@ nginx
 exec /usr/sbin/sshd -D
 ```
 
-SSH wird für die Verteidiger gebraucht: Sie melden sich als `root` mit dem
-Passwort aus der Spielansicht an. Im Dockerfile deshalb
-`PermitRootLogin yes`; `MaxAuthTries 3` und `LoginGraceTime 20` bremsen das
-Durchprobieren des Root-Passworts.
+SSH is needed by the defenders: they log in as `root` with the password from
+the game view. The Dockerfile therefore sets `PermitRootLogin yes`;
+`MaxAuthTries 3` and `LoginGraceTime 20` slow down guessing the root password.
 
 ### `healthcheck.sh`
 
-Liegt im Image unter `/healthcheck.sh` und muss ausführbar sein. Das
-Monitoring ruft es alle 30 Sekunden im Container auf (Timeout 5 s); Exit-Code
-`0` heißt „funktioniert“, alles andere disqualifiziert das Team.
+Lives in the image at `/healthcheck.sh` and must be executable. The monitoring
+runs it inside the container every 30 seconds (timeout 5 s); exit code `0`
+means "works", anything else disqualifies the team.
 
-Das Skript soll prüfen, dass der Dienst **noch das tut, wofür er da ist**, und
-nicht nur, dass er läuft. Sonst könnten Teams eine Schwachstelle „patchen“,
-indem sie die Funktion abschalten. Beispiel aus `note-keeper`:
+The script should check that the service **still does what it is for**, not
+just that it runs. Otherwise teams could "patch" a vulnerability by switching
+the feature off. Example from `note-keeper`:
 
 ```bash
 #!/bin/bash
@@ -103,10 +100,10 @@ RESPONSE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:80/)
 exit 0
 ```
 
-Unabhängig vom Skript prüft das Monitoring immer, dass die Flag unverändert
-an `flag_path` liegt und `http://localhost:80/` mit 200–399 antwortet. Das
-Image braucht dafür `curl`.
+Independently of the script, the monitoring always checks that the flag is
+unchanged at `flag_path` and that `http://localhost:80/` answers with 200–399.
+The image needs `curl` for that.
 
-## Eigene Challenge hinzufügen
+## Adding your own challenge
 
-Schritt für Schritt in [eigene-challenge-erstellen.md](eigene-challenge-erstellen.md).
+Step by step in [creating-challenges.md](creating-challenges.md).

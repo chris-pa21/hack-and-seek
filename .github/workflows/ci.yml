@@ -45,24 +45,34 @@ jobs:
   frontend:
     name: Frontend build and Cypress tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: has-frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # installs dependencies, builds, starts the Vite dev server and runs
-      # Cypress against it; the specs stub the API, so no backend is needed
-      - uses: cypress-io/github-action@v6
+          cache: npm
+          cache-dependency-path: has-frontend/package-lock.json
+      - uses: actions/cache@v4
         with:
-          working-directory: has-frontend
-          build: npm run build
-          start: npm run dev
-          # 127.0.0.1, not localhost: Node resolves localhost to ::1 first,
-          # while Vite (host: true) listens on IPv4 only
-          wait-on: 'http://127.0.0.1:5173'
-          # screenshots are off in cypress.config.js for local runs; useful
-          # as a CI artifact
-          config: baseUrl=http://127.0.0.1:5173,screenshotOnRunFailure=true
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('has-frontend/package-lock.json') }}
+      - run: npm ci
+      - run: npm run build
+      # The specs stub the API with cy.intercept, so no backend is needed.
+      # 127.0.0.1, not localhost: Node resolves localhost to ::1 first, while
+      # Vite (host: true) listens on IPv4 only.
+      - name: Start the Vite dev server
+        run: |
+          nohup npm run dev > vite.log 2>&1 &
+          npx --yes wait-on@8.0.1 --timeout 60000 tcp:127.0.0.1:5173
+      # screenshots are off in cypress.config.js for local runs; useful as a
+      # CI artifact
+      - run: npx cypress run --config baseUrl=http://127.0.0.1:5173,screenshotOnRunFailure=true
+      - if: failure()
+        run: cat vite.log
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

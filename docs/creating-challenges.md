@@ -1,12 +1,91 @@
 # Creating challenges
 
-How to build a new challenge for Hack & Seek. The labels and what the backend
-sets on start are listed in [challenges.md](challenges.md); this page is about
-the process.
+How to build a new challenge for Hack & Seek: everything a challenge needs,
+what makes a good one, and a step-by-step guide. How challenges are used in a
+game is described in [challenges.md](challenges.md) and
+[game-lifecycle.md](game-lifecycle.md).
 
 The included challenges (`ping-me`, `note-keeper`, `leaky-blog`) are
 examples. Their solutions are in the public repository; for a real game it is
 best to build new ones the players don't know yet.
+
+## What a challenge needs
+
+A challenge is a **Docker image on the host the backend runs on**. Everything
+the platform needs to know comes from the image itself: its name, its labels
+and a few files inside it.
+
+### Name
+
+The image name is the challenge name in the UI. The tag is ignored:
+`docker build -t ftp-box images/ftp-box` creates the challenge `ftp-box`. The
+backend lists every local image with the label `type="challenge"`; a new image
+shows up without a restart.
+
+### Labels
+
+| Label | Required | Default | What it does |
+|---|---|---|---|
+| `type="challenge"` | **yes** | – | Makes the image a challenge. Without it the image is not listed, and creating a game with it is rejected (`400`). The value must be exactly `challenge`. |
+| `flag_path` | recommended | `/home/flag.txt` | Absolute path inside the container the backend writes the flag to. Only `A–Z a–z 0–9 . _ / -` are allowed, no `..` and no trailing `/`; anything else falls back to the default. The **directory must exist** in the image, otherwise writing the flag fails and the first flag check disqualifies the team. |
+| `points` | no | `100` | Points for capturing this challenge's flag. **Every member** of the attacking team gets them, and they count towards the players' points across games. Must be a whole number; anything else means `100`. |
+| `difficulty` | no | `0` | Display only. The UI shows it when choosing a challenge and in the game list: `0`/`1` = **Easy** (green), `2` = **Medium** (yellow), `3` and higher = **Hard** (red). Not a number means `0`. |
+| `service_check` | no | `http:80` | Services the monitoring checks for availability every 30 seconds: a comma-separated list of `http:<port>` (must answer with status 200–399) and `tcp:<port>` (must accept a connection), at most 5, or `none`. Anything invalid means `http:80`. See [Challenges without a web service](#challenges-without-a-web-service). |
+
+### Files in the image
+
+| Path in the image | Required | Purpose |
+|---|---|---|
+| `/healthcheck.sh` | **yes**, executable | Checks that the service still works. Runs every 30 seconds with a 5-second timeout; exit code `0` = fine, anything else **disqualifies** the team. A missing or non-executable file disqualifies too. An author who wants no function check ships an empty file on purpose. |
+| the flag file at `flag_path` | recommended | Create it in the Dockerfile with the owner and permissions you want (e.g. `chmod 400`, owned by the user the attackers have to become). The backend only overwrites its content. |
+| an entrypoint, e.g. `/entrypoint.sh` | yes | Starts the services and keeps the container running (one process in the foreground, usually `sshd -D`). |
+| the service itself | yes | The vulnerable application and its content. |
+
+The usual layout in the repository:
+
+```
+images/<name>/
+├── Dockerfile
+├── entrypoint.sh     # starts the services, SSH in the foreground
+├── healthcheck.sh    # checks that the service still works
+└── html/             # content of the service
+```
+
+### Tools the image must contain
+
+The platform runs commands inside the container, so the image needs:
+
+| Tool | Used for | Ubuntu package |
+|---|---|---|
+| `sh`, `cat`, `timeout` | writing and checking the flag; every check runs with `timeout 5` | in the base image |
+| `chpasswd` | setting the random root password | in the base image |
+| `curl` | `http:` checks | `curl` |
+| `bash` | `tcp:` checks (`/dev/tcp`) | in the base image |
+| `sshd` with `PermitRootLogin yes` | defenders log in as `root` | `openssh-server` |
+
+### What the platform does with it
+
+On game start every team gets its own container from the challenge chosen for
+it. The backend then:
+
+- writes a random flag `HAS{` + 32 hex characters + `}` to `flag_path`, as
+  `root`; a flag already in the image is overwritten,
+- sets a random 24-character root password (shown to the team in the game
+  view),
+- limits the container to 128 MB RAM and 0.5 CPU, restart policy
+  `unless-stopped`, and attaches it only to the game's network
+  (`10.200.x.0/24`).
+
+Every 30 seconds the monitoring checks:
+
+| Check | Defined by | Passes if |
+|---|---|---|
+| flag integrity | the platform | `cat <flag_path>` returns exactly the assigned flag |
+| service availability | the platform, configured by `service_check` | every declared service answers |
+| functionality | you, in `healthcheck.sh` | the script exits with `0` |
+
+The first failed check disqualifies the team: −50 points for every member,
+the container is removed.
 
 ## What makes a good challenge
 

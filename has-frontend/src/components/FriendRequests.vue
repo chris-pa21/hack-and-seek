@@ -4,6 +4,7 @@ import { ref, onMounted } from 'vue'
 
 const friendRequests = ref([])
 const loadingRefresh = ref(null)
+const errorMessage = ref('')
 
 const reloadRequests = async () => {
   loadingRefresh.value = true
@@ -11,28 +12,38 @@ const reloadRequests = async () => {
     const response = await FriendService.getFriendRequests()
     friendRequests.value = response.data
   } catch (error) {
-    // TODO
+    errorMessage.value = 'Could not load friend requests.'
+    console.error(error)
   } finally {
     loadingRefresh.value = false
   }
 }
 
+// the refresh button starts over, so an old message does not linger
+const refresh = () => {
+  errorMessage.value = ''
+  reloadRequests()
+}
+
 const acceptFriendRequest = async (requester) => {
+  errorMessage.value = ''
   try {
-    const response = await FriendService.acceptFriendRequest(requester)
+    await FriendService.acceptFriendRequest(requester)
   } catch (error) {
-    // TODO
+    errorMessage.value = `Could not accept the request from ${requester}.`
+    console.error(error)
   } finally {
     reloadRequests()
   }
 }
 
 const refuseFriendRequest = async (requester) => {
+  errorMessage.value = ''
   try {
-    const response = await FriendService.refuseFriendRequest(requester)
-    reloadRequests()
+    await FriendService.refuseFriendRequest(requester)
   } catch (error) {
-    // TODO
+    errorMessage.value = `Could not refuse the request from ${requester}.`
+    console.error(error)
   } finally {
     reloadRequests()
   }
@@ -49,7 +60,7 @@ onMounted(() => {
     <div class="relative flex items-center justify-center w-full">
       <h2 class="font-semibold">Incoming Requests</h2>
       <button
-        @click="reloadRequests"
+        @click="refresh"
         :class="[
           'absolute right-0.5 w-10 h-10 text-[#E0E6F0] px-2 pl-0.5 pr-1 rounded-lg text-2xl font-bold hover:bg-[#018EF4] transition-colors cursor-pointer',
           loadingRefresh ? 'animate-pulse' : '',
@@ -58,6 +69,10 @@ onMounted(() => {
         &#10227;
       </button>
     </div>
+
+    <p v-if="errorMessage" class="text-[#fca5a5] text-sm">
+      {{ errorMessage }}
+    </p>
 
     <div class="w-full overflow-y-auto flex flex-col gap-y-4">
       <div

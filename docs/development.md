@@ -87,7 +87,7 @@ not published.
 |---|---|---|---|
 | Backend | `cd has-backend && ./gradlew test` | 143 tests (JUnit 5, Spring Boot Test) | nothing: H2 in memory, Docker mocked |
 | VPN manager | `pytest has-vpn` | 39 tests | `flask`, `pytest`; `run_cmd` is stubbed, no iptables runs |
-| Frontend | `cd has-frontend && npm run dev`, then `npm run cy:run` | 71 Cypress e2e tests: `auth`, `home`, `dashboard`, `game-detail` | a running Vite server; the API is stubbed with `cy.intercept`, no backend needed |
+| Frontend | `cd has-frontend && npm run dev`, then `npm run cy:run` | 73 Cypress e2e tests: `auth`, `home`, `dashboard`, `game-detail` | a running Vite server; the API is stubbed with `cy.intercept`, no backend needed |
 
 ### Single tests
 

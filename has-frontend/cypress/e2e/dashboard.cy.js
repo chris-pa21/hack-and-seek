@@ -342,6 +342,44 @@ describe('Dashboard', () => {
       cy.contains('dave').parent().find('.danger-button-sm').click()
       cy.wait('@refuseRequest').its('request.body').should('deep.equal', { requester: 'dave' })
     })
+
+    it('shows an error when accepting a request fails', () => {
+      cy.intercept('GET', '/api/friend/requests*', {
+        statusCode: 200,
+        body: [{ username: 'dave', points: 150 }],
+      }).as('getRequests')
+
+      cy.intercept('POST', '/api/friend/acceptRequest', {
+        statusCode: 500,
+        body: {},
+      }).as('acceptRequest')
+
+      cy.visit('/dashboard')
+      cy.wait('@getRequests')
+
+      cy.contains('dave').parent().find('.primary-button-sm').click()
+      cy.wait('@acceptRequest')
+      cy.contains('Could not accept the request from dave.')
+    })
+
+    it('shows an error when refusing a request fails', () => {
+      cy.intercept('GET', '/api/friend/requests*', {
+        statusCode: 200,
+        body: [{ username: 'dave', points: 150 }],
+      }).as('getRequests')
+
+      cy.intercept('POST', '/api/friend/refuseRequest', {
+        statusCode: 500,
+        body: {},
+      }).as('refuseRequest')
+
+      cy.visit('/dashboard')
+      cy.wait('@getRequests')
+
+      cy.contains('dave').parent().find('.danger-button-sm').click()
+      cy.wait('@refuseRequest')
+      cy.contains('Could not refuse the request from dave.')
+    })
   })
 
   // ── Friends List ───────────────────────────────────────────────────────

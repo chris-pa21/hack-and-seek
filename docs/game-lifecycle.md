@@ -93,9 +93,10 @@ A flag submission is rejected if
 - the game is already finished,
 - the player is in no team of this game,
 - their team is already defeated,
-- the flag matches no container of the game,
-- it is their own team's flag,
-- this flag has already been captured.
+- the flag matches no container of the game ("Invalid flag"); this also
+  covers a flag that was already captured, because the defeated team's
+  container is removed together with its flag,
+- it is their own team's flag.
 
 On a valid submission
 

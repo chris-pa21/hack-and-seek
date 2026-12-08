@@ -137,7 +137,7 @@ are reachable through an SSH tunnel, e.g. `ssh -L 8081:127.0.0.1:8081 <server>`.
 | `docker compose up` aborts with "set VPN_MANAGER_TOKEN in .env" | required value missing in `.env` |
 | VPN config returns `503` | WireGuard container is not running or still starting |
 | Database container does not start | `PASSWORD` too simple |
-| Players reach nothing after a WireGuard restart | wait up to 15 s until `VpnResyncService` has restored everything |
+| Players reach nothing after a WireGuard restart | wait about 20–30 s until `VpnResyncService` has restored everything |
 | All players are logged out | the backend was restarted; sessions live in memory only |
 | All players must download their config again | `config/server/` was deleted, the server has new keys |
 

@@ -176,6 +176,9 @@ would be locked out until the game ends.
   next run.
 - After the backend starts, it always rebuilds once. That covers a WireGuard
   restart while the backend was down.
+- In practice access is back about 20 seconds after the restart (up to 15 s
+  until the next poll plus the WireGuard start). A player's client
+  re-handshakes with the next packet it sends.
 
 Since every step is idempotent, a rebuild never does harm.
 

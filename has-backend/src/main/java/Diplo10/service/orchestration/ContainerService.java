@@ -12,6 +12,8 @@ import java.security.SecureRandom;
 @Service
 public class ContainerService {
     static final String DEFAULT_FLAG_PATH = "/home/flag.txt";
+    static final String DEFAULT_SERVICE_CHECK = "http:80";
+    private static final int MAX_SERVICE_CHECKS = 5;
 
     private final DockerClient dockerClient;
 
@@ -25,6 +27,8 @@ public class ContainerService {
         var imageLabels = imageInspect.getConfig().getLabels();
         String flagPath = safeFlagPath(
                 imageLabels != null ? imageLabels.get("flag_path") : null);
+        String serviceCheck = safeServiceCheck(
+                imageLabels != null ? imageLabels.get("service_check") : null);
 
         int points = 100; // default
         if (imageLabels != null && imageLabels.containsKey("points")) {
@@ -86,7 +90,7 @@ public class ContainerService {
                 .exec().getId();
         dockerClient.execStartCmd(pwExecId).exec(new ResultCallback.Adapter<Frame>());
 
-        return new SpawnResult(containerId, ipAddress, flag, points, rootPassword, flagPath);
+        return new SpawnResult(containerId, ipAddress, flag, points, rootPassword, flagPath, serviceCheck);
     }
 
     /**
@@ -111,6 +115,36 @@ public class ContainerService {
             return DEFAULT_FLAG_PATH;
         }
         return labelValue;
+    }
+
+    /**
+     * Which services the monitoring checks for availability, from the
+     * {@code service_check} image label: a comma-separated list of
+     * {@code http:<port>} and {@code tcp:<port>}, or {@code none}. The ports
+     * end up in a command run inside the challenge container, so only this
+     * exact format is accepted; anything else, like a missing label, falls
+     * back to {@code http:80}, the check every challenge had before the label
+     * existed. Returns the list without spaces, e.g. {@code http:80,tcp:21}.
+     */
+    static String safeServiceCheck(String labelValue) {
+        if (labelValue == null) {
+            return DEFAULT_SERVICE_CHECK;
+        }
+        String value = labelValue.replace(" ", "");
+        if (value.equals("none")) {
+            return value;
+        }
+        String[] entries = value.split(",", -1);
+        if (entries.length > MAX_SERVICE_CHECKS) {
+            return DEFAULT_SERVICE_CHECK;
+        }
+        for (String entry : entries) {
+            if (!entry.matches("(http|tcp):[1-9][0-9]{0,4}")
+                    || Integer.parseInt(entry.substring(entry.indexOf(':') + 1)) > 65535) {
+                return DEFAULT_SERVICE_CHECK;
+            }
+        }
+        return value;
     }
 
     private String generateRootPassword() {

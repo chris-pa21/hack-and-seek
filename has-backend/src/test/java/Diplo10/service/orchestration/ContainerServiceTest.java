@@ -103,6 +103,56 @@ class ContainerServiceTest {
     // ── spawning ────────────────────────────────────────────────────────
 
     @Nested
+    @DisplayName("service_check label")
+    class ServiceCheckValidation {
+
+        @Test
+        @DisplayName("a missing label keeps the HTTP check on port 80")
+        void missingLabelFallsBack() {
+            assertThat(ContainerService.safeServiceCheck(null))
+                    .isEqualTo(ContainerService.DEFAULT_SERVICE_CHECK)
+                    .isEqualTo("http:80");
+        }
+
+        @Test
+        @DisplayName("single and listed http/tcp ports are accepted, spaces removed")
+        void validChecksAreAccepted() {
+            assertThat(ContainerService.safeServiceCheck("tcp:21")).isEqualTo("tcp:21");
+            assertThat(ContainerService.safeServiceCheck("http:8080")).isEqualTo("http:8080");
+            assertThat(ContainerService.safeServiceCheck("http:80, tcp:21")).isEqualTo("http:80,tcp:21");
+            assertThat(ContainerService.safeServiceCheck("tcp:65535")).isEqualTo("tcp:65535");
+        }
+
+        @Test
+        @DisplayName("none switches the port check off")
+        void noneIsAccepted() {
+            assertThat(ContainerService.safeServiceCheck("none")).isEqualTo("none");
+        }
+
+        @Test
+        @DisplayName("the ports end up in a command, so injection attempts fall back to the default")
+        void shellInjectionIsRefused() {
+            assertThat(ContainerService.safeServiceCheck("tcp:21; rm -rf /")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:21$(id)")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:`id`")).isEqualTo("http:80");
+        }
+
+        @Test
+        @DisplayName("unknown protocols, bad ports and malformed lists fall back to the default")
+        void malformedChecksAreRefused() {
+            assertThat(ContainerService.safeServiceCheck("ftp:21")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:0")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:65536")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:021")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:21,")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("none,tcp:21")).isEqualTo("http:80");
+            assertThat(ContainerService.safeServiceCheck("tcp:1,tcp:2,tcp:3,tcp:4,tcp:5,tcp:6"))
+                    .isEqualTo("http:80");
+        }
+    }
+
+    @Nested
     @DisplayName("spawnChallengeContainer")
     class Spawning {
 
@@ -130,6 +180,17 @@ class ContainerServiceTest {
             assertThat(result.points()).isEqualTo(250);
             assertThat(result.flagPath()).isEqualTo("/home/jdoe/flag.txt");
             assertThat(result.containerId()).isEqualTo(CONTAINER_ID);
+            assertThat(result.serviceCheck()).isEqualTo("http:80");
+        }
+
+        @Test
+        @DisplayName("reads the services to check from the service_check label")
+        void readsServiceCheckLabel() {
+            stubDocker(Map.of("service_check", "http:80,tcp:21"));
+
+            SpawnResult result = containerService.spawnChallengeContainer("ftp-box", "alpha", NETWORK_ID);
+
+            assertThat(result.serviceCheck()).isEqualTo("http:80,tcp:21");
         }
 
         @Test

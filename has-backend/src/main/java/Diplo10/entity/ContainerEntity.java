@@ -44,5 +44,12 @@ public class ContainerEntity {
 
     private String flagPath;
 
+    /**
+     * Services the monitoring checks for availability, e.g. {@code http:80,tcp:21}
+     * or {@code none}; see {@code ContainerService.safeServiceCheck}. Null for
+     * containers created before the field existed, which means {@code http:80}.
+     */
+    private String serviceCheck;
+
     private boolean disqualified;
 }

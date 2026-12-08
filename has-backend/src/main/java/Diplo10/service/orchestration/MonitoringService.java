@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -79,9 +80,9 @@ public class MonitoringService {
             return;
         }
 
-        // Check 2: Service availability
+        // Check 2: Service availability (the services the image declares)
         if (!checkServiceAvailability(gameId, teamName, container)) {
-            disqualify(game, container, "SERVICE_AVAILABILITY", "Web service is not responding");
+            disqualify(game, container, "SERVICE_AVAILABILITY", "A declared service is not responding");
             return;
         }
 
@@ -113,28 +114,75 @@ public class MonitoringService {
         }
     }
 
+    /**
+     * Checks every service the challenge image declares in its
+     * {@code service_check} label (stored on the container): HTTP services
+     * must answer with 200-399, TCP services must accept a connection. A
+     * challenge without a web server, e.g. only FTP, declares {@code tcp:21}
+     * instead of the {@code http:80} every container used to be checked for;
+     * {@code none} leaves availability to the challenge's healthcheck.sh.
+     */
     private boolean checkServiceAvailability(int gameId, String teamName, ContainerEntity container) {
-        try {
-            String output = execInContainer(container.getContainerId(),
-                    "timeout", "5", "sh", "-c", "curl -s -o /dev/null -w '%{http_code}' http://localhost:80/");
-
-            if (output == null || output.trim().isEmpty()) {
-                logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", false, "No response");
-                return false;
-            }
-
-            int statusCode = Integer.parseInt(output.trim().replace("'", ""));
-            if (statusCode < 200 || statusCode >= 400) {
-                logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", false, "HTTP " + statusCode);
-                return false;
-            }
-
-            logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", true, "HTTP " + statusCode);
+        List<String> entries = serviceEntries(container.getServiceCheck());
+        if (entries.isEmpty()) {
+            logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", true,
+                    "Skipped (service_check=none)");
             return true;
-        } catch (Exception e) {
-            logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", false, "Error: " + e.getMessage());
-            return false;
         }
+        List<String> results = new ArrayList<>();
+        for (String entry : entries) {
+            String failure = checkService(container.getContainerId(), entry);
+            if (failure != null) {
+                logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", false,
+                        entry + ": " + failure);
+                return false;
+            }
+            results.add(entry + " OK");
+        }
+        logSlaEvent(gameId, teamName, container.getContainerId(), "SERVICE_AVAILABILITY", true,
+                String.join(", ", results));
+        return true;
+    }
+
+    /** Null if the service answers, otherwise why it does not. */
+    private String checkService(String containerId, String entry) {
+        try {
+            String output = execInContainer(containerId, availabilityCommand(entry));
+            if (entry.startsWith("tcp:")) {
+                return null; // the connection succeeded, or execInContainer would have thrown
+            }
+            if (output == null || output.trim().isEmpty()) {
+                return "No response";
+            }
+            int statusCode = Integer.parseInt(output.trim().replace("'", ""));
+            return statusCode >= 200 && statusCode < 400 ? null : "HTTP " + statusCode;
+        } catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+
+    /**
+     * The entries of a stored service_check value. It is validated again
+     * here, because it ends up in a command: null (containers from before the
+     * label existed) and anything malformed mean {@code http:80}, {@code none}
+     * means no entries.
+     */
+    static List<String> serviceEntries(String serviceCheck) {
+        String safe = ContainerService.safeServiceCheck(serviceCheck);
+        return safe.equals("none") ? List.of() : List.of(safe.split(","));
+    }
+
+    /**
+     * The command that checks one validated entry inside the container. TCP
+     * uses bash's /dev/tcp, so the image needs no extra tool besides bash.
+     */
+    static String[] availabilityCommand(String entry) {
+        String port = entry.substring(entry.indexOf(':') + 1);
+        if (entry.startsWith("tcp:")) {
+            return new String[]{"timeout", "5", "bash", "-c", "</dev/tcp/127.0.0.1/" + port};
+        }
+        return new String[]{"timeout", "5", "sh", "-c",
+                "curl -s -o /dev/null -w '%{http_code}' http://localhost:" + port + "/"};
     }
 
     private boolean checkFunctionality(int gameId, String teamName, ContainerEntity container) {
@@ -185,7 +233,8 @@ public class MonitoringService {
                 + " - " + checkType + ": " + reason);
     }
 
-    private String execInContainer(String containerId, String... cmd) throws Exception {
+    /** Package-private so tests can stub what the container answers. */
+    String execInContainer(String containerId, String... cmd) throws Exception {
         String execId = dockerClient.execCreateCmd(containerId)
                 .withCmd(cmd)
                 .withAttachStdout(true)

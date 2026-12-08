@@ -95,21 +95,6 @@ that. This page lists them with their effect and a possible fix.
   see or end all games; that is only possible directly through Docker and the
   database.
 
-### Every challenge needs a web server on port 80
-
-- **What:** the monitoring's availability check is hardcoded to
-  `http://localhost:80/` for every container
-  (`MonitoringService.checkServiceAvailability`). `healthcheck.sh` runs in
-  addition to it, not instead.
-- **Effect:** a challenge whose vulnerable service is not a web service (e.g.
-  only FTP) is disqualified within 30 seconds unless it also runs a web
-  server on port 80. The workaround is described in
-  [creating-challenges.md](creating-challenges.md#challenges-without-a-web-service).
-- **Fix (open to-do):** an optional image label, e.g. `http_check="false"`,
-  that skips the HTTP check so `healthcheck.sh` alone decides whether the
-  service works. Without the label the check stays on, so existing challenges
-  are unaffected.
-
 ## Data and limits
 
 ### Address allocation without locking

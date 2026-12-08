@@ -38,6 +38,7 @@ public class OrchestrationService {
         int points = result.points();
         String rootPassword = result.rootPassword();
         String flagPath = result.flagPath();
+        String serviceCheck = result.serviceCheck();
 
         // Save to DB with proper relationships
         ContainerEntity entity = ContainerEntity.builder()
@@ -51,6 +52,7 @@ public class OrchestrationService {
                 .points(points)
                 .rootPassword(rootPassword)
                 .flagPath(flagPath)
+                .serviceCheck(serviceCheck)
                 .createdAt(LocalDateTime.now())
                 .build();
 

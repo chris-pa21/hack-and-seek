@@ -16,12 +16,6 @@ described in [game-lifecycle.md](game-lifecycle.md).
 All are based on Ubuntu 22.04 and offer a web service on port 80 and SSH on
 port 22. Their vulnerabilities are deliberately not described here.
 
-> **Port 80 is required.** The monitoring always checks
-> `http://localhost:80/` inside every challenge container, whatever the
-> challenge is. A challenge must therefore serve HTTP on port 80 with a status
-> of 200–399, even if its actual vulnerable service is something else (e.g.
-> FTP). See [creating-challenges.md](creating-challenges.md#challenges-without-a-web-service).
-
 > **Note:** the three challenges are examples that show how a challenge is
 > built. Since the repository is public, their vulnerabilities can be read in
 > the source code. That is not a problem: real games use new challenges, see
@@ -60,6 +54,7 @@ images/<name>/
 | `flag_path` | recommended | absolute path the backend writes the flag to, e.g. `/home/admin/flag.txt`. If it is missing or unsafe (anything other than `A–Z a–z 0–9 . _ / -`, `..` or a trailing `/`), `/home/flag.txt` is used. |
 | `points` | no | points for capturing the flag, default 100 |
 | `difficulty` | no | difficulty shown in the UI, default 0 |
+| `service_check` | no | services the monitoring checks for availability: a comma-separated list of `http:<port>` (must answer 200–399) and `tcp:<port>` (must accept a connection), at most 5, or `none`. Default `http:80`; an invalid value also means `http:80`. Example: `service_check="http:80,tcp:21"`. |
 
 ### What the backend sets on start
 
@@ -107,10 +102,17 @@ exit 0
 ```
 
 Independently of the script, the monitoring always checks that the flag is
-unchanged at `flag_path` and that `http://localhost:80/` answers with 200–399.
-The image needs `curl` for that. This HTTP check cannot be switched off yet,
-so every challenge needs a web server on port 80
-([known-limitations.md](known-limitations.md#every-challenge-needs-a-web-server-on-port-80)).
+unchanged at `flag_path` and that every service declared in `service_check`
+answers (by default HTTP on port 80). The image needs `curl` for HTTP checks
+and `bash` for TCP checks.
+
+So a challenge is checked in three ways:
+
+| Check | Defined by | Question |
+|---|---|---|
+| flag integrity | the platform | is the flag unchanged? |
+| service availability | the platform, configured by `service_check` | do the declared services answer on their ports? |
+| functionality | the challenge author, `healthcheck.sh` | does the service still do what it is for? |
 
 ## Adding your own challenge
 

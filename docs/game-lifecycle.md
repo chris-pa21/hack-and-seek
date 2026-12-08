@@ -117,7 +117,7 @@ the container itself, each with a 5-second timeout:
 | # | Check | Passes if |
 |---|---|---|
 | 1 | Flag integrity | `cat <flag_path>` returns exactly the assigned flag |
-| 2 | Service available | `curl http://localhost:80/` returns a status of 200–399 |
+| 2 | Services available | every service in the image's `service_check` label answers: `http:<port>` with 200–399, `tcp:<port>` accepts a connection (default `http:80`; `none` skips this check) |
 | 3 | Functionality | the challenge's `/healthcheck.sh` exits with code 0 |
 
 Every result is stored in `sla_event`. The first failed check

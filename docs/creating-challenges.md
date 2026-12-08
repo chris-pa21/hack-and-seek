@@ -26,25 +26,42 @@ a different challenge. That leads to a few rules:
   difficulty make the game more interesting than everybody hunting the same
   bug.
 - **Stay small:** the container has 128 MB RAM and half a CPU.
-- **Port 80 must answer HTTP.** The monitoring always requests
-  `http://localhost:80/` and disqualifies the team if it does not get a status
-  of 200–399, whatever the challenge is about.
+- **Declare every service.** The monitoring checks the services listed in
+  the `service_check` label (default: HTTP on port 80). List every service
+  that belongs to the challenge, so a team cannot simply switch one off
+  instead of patching it.
 
 ## Challenges without a web service
 
-The HTTP check on port 80 cannot be switched off yet. If the vulnerable
-service is something else, for example an FTP or SSH service, the challenge
-still needs a web server on port 80:
+A challenge does not need a web server. Declare its services in the
+`service_check` label instead of the default `http:80`, for example for an
+FTP challenge:
 
-- Run a small web server next to the real service, e.g. nginx with a static
-  page that describes the challenge ("FTP service on port 21").
-- Check the real service in `healthcheck.sh`, e.g. with
-  `curl -s ftp://localhost/ > /dev/null || exit 1` or a test login.
-- Defenders must keep the web server running too, otherwise they are
-  disqualified even if the real service works.
+```dockerfile
+LABEL type="challenge"
+LABEL service_check="tcp:21"
+```
 
-Making the HTTP check optional through an image label is an open to-do, see
-[known-limitations.md](known-limitations.md#every-challenge-needs-a-web-server-on-port-80).
+| `service_check` | Monitoring checks |
+|---|---|
+| *(label missing)* | HTTP on port 80, status 200–399 |
+| `http:8080` | HTTP on port 8080 |
+| `tcp:21` | that port 21 accepts connections |
+| `http:80,tcp:21` | both; either one failing disqualifies |
+| `none` | no port check, only `healthcheck.sh` |
+
+A TCP check only knows that the port is open. Whether the service really
+works belongs in `healthcheck.sh`, e.g. an anonymous FTP login and listing:
+
+```bash
+#!/bin/bash
+pgrep vsftpd > /dev/null 2>&1 || exit 1
+curl -s --max-time 4 --user anonymous: ftp://localhost/ > /dev/null || exit 1
+exit 0
+```
+
+TCP checks use bash's `/dev/tcp`, so the image needs `bash` (Ubuntu and
+Debian images have it).
 
 ## Step by step
 
@@ -74,6 +91,8 @@ LABEL type="challenge"
 LABEL flag_path="/home/<user>/flag.txt"
 LABEL points="100"
 LABEL difficulty="1"
+# services the monitoring checks; http:80 is the default
+LABEL service_check="http:80"
 
 # web server, SSH for the defenders, curl for the monitoring
 RUN apt-get update && apt-get install -y \
@@ -108,7 +127,8 @@ What matters:
 | `type="challenge"` | without the label the image is not offered |
 | `flag_path` | absolute path, only `A–Z a–z 0–9 . _ / -`; otherwise the backend writes the flag to `/home/flag.txt` |
 | flag file already in the image | the backend only overwrites the content; owner and permissions come from the Dockerfile. That is how you decide who may read the flag. |
-| `curl` | the monitoring uses it to call `http://localhost:80/` inside the container |
+| `service_check` | the services the monitoring checks for availability; see [Challenges without a web service](#challenges-without-a-web-service) |
+| `curl` | the monitoring uses it for HTTP checks inside the container |
 | SSH with root login | defenders need access to their own container; the password in the Dockerfile is only a placeholder |
 | service not running as `root` | otherwise the flag is readable right after the first break-in and there is no second step |
 | no real secrets | the image is in the repository and readable by everyone |
@@ -176,8 +196,8 @@ docker rm -f test-<name>
 
 - [ ] label `type="challenge"` and a valid `flag_path`
 - [ ] flag file in the image with the intended permissions
-- [ ] a web server answers on port 80 with 200–399 (required, even if the vulnerable service is not a web service)
-- [ ] `curl`, `openssh-server`, `PermitRootLogin yes`
+- [ ] `service_check` lists every service of the challenge (default `http:80`), and each one answers
+- [ ] `curl` (and `bash` for TCP checks), `openssh-server`, `PermitRootLogin yes`
 - [ ] `entrypoint.sh` and `healthcheck.sh` executable
 - [ ] healthcheck checks the function, not just the process
 - [ ] vulnerability is exploitable **and** patchable without breaking the healthcheck

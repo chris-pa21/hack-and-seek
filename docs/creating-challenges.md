@@ -26,6 +26,25 @@ a different challenge. That leads to a few rules:
   difficulty make the game more interesting than everybody hunting the same
   bug.
 - **Stay small:** the container has 128 MB RAM and half a CPU.
+- **Port 80 must answer HTTP.** The monitoring always requests
+  `http://localhost:80/` and disqualifies the team if it does not get a status
+  of 200–399, whatever the challenge is about.
+
+## Challenges without a web service
+
+The HTTP check on port 80 cannot be switched off yet. If the vulnerable
+service is something else, for example an FTP or SSH service, the challenge
+still needs a web server on port 80:
+
+- Run a small web server next to the real service, e.g. nginx with a static
+  page that describes the challenge ("FTP service on port 21").
+- Check the real service in `healthcheck.sh`, e.g. with
+  `curl -s ftp://localhost/ > /dev/null || exit 1` or a test login.
+- Defenders must keep the web server running too, otherwise they are
+  disqualified even if the real service works.
+
+Making the HTTP check optional through an image label is an open to-do, see
+[known-limitations.md](known-limitations.md#every-challenge-needs-a-web-server-on-port-80).
 
 ## Step by step
 
@@ -157,7 +176,7 @@ docker rm -f test-<name>
 
 - [ ] label `type="challenge"` and a valid `flag_path`
 - [ ] flag file in the image with the intended permissions
-- [ ] web service answers on port 80 with 200–399
+- [ ] a web server answers on port 80 with 200–399 (required, even if the vulnerable service is not a web service)
 - [ ] `curl`, `openssh-server`, `PermitRootLogin yes`
 - [ ] `entrypoint.sh` and `healthcheck.sh` executable
 - [ ] healthcheck checks the function, not just the process

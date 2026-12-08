@@ -16,6 +16,12 @@ described in [game-lifecycle.md](game-lifecycle.md).
 All are based on Ubuntu 22.04 and offer a web service on port 80 and SSH on
 port 22. Their vulnerabilities are deliberately not described here.
 
+> **Port 80 is required.** The monitoring always checks
+> `http://localhost:80/` inside every challenge container, whatever the
+> challenge is. A challenge must therefore serve HTTP on port 80 with a status
+> of 200–399, even if its actual vulnerable service is something else (e.g.
+> FTP). See [creating-challenges.md](creating-challenges.md#challenges-without-a-web-service).
+
 > **Note:** the three challenges are examples that show how a challenge is
 > built. Since the repository is public, their vulnerabilities can be read in
 > the source code. That is not a problem: real games use new challenges, see
@@ -102,7 +108,9 @@ exit 0
 
 Independently of the script, the monitoring always checks that the flag is
 unchanged at `flag_path` and that `http://localhost:80/` answers with 200–399.
-The image needs `curl` for that.
+The image needs `curl` for that. This HTTP check cannot be switched off yet,
+so every challenge needs a web server on port 80
+([known-limitations.md](known-limitations.md#every-challenge-needs-a-web-server-on-port-80)).
 
 ## Adding your own challenge
 

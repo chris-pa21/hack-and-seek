@@ -2,6 +2,7 @@
 
 **Attack-defense CTF platform**
 
+[![CI](https://github.com/chris-pa21/hack-and-seek/actions/workflows/ci.yml/badge.svg)](https://github.com/chris-pa21/hack-and-seek/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue 3](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)

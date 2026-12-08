@@ -89,6 +89,13 @@ not published.
 | VPN manager | `pytest has-vpn` | 39 tests | `flask`, `pytest`; `run_cmd` is stubbed, no iptables runs |
 | Frontend | `cd has-frontend && npm run dev`, then `npm run cy:run` | 73 Cypress e2e tests: `auth`, `home`, `dashboard`, `game-detail` | a running Vite server; the API is stubbed with `cy.intercept`, no backend needed |
 
+### CI
+
+The same three suites run in GitHub Actions on every push to `main` and every
+pull request (`.github/workflows/ci.yml`), together with a build of all
+Compose and challenge images. A failing run uploads the backend test report
+or the Cypress screenshots as an artifact.
+
 ### Single tests
 
 ```bash

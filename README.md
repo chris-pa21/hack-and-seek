@@ -143,7 +143,7 @@ cd has-backend && cp env-example .env   # fill in the values
 # Tests
 cd has-backend && ./gradlew test        # 159 tests, H2 in memory
 pytest has-vpn                          # 39 tests for the VPN manager
-cd has-frontend && npm run cy:run       # 74 Cypress e2e tests, API stubbed
+cd has-frontend && npm run cy:run       # 77 Cypress e2e tests, API stubbed
 ```
 
 More: [docs/development.md](docs/development.md).

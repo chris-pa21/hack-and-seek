@@ -1,4 +1,5 @@
 <script setup>
+import { copyText } from '@/utils/copyText'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import UserNavbar from '@/components/UserNavbar.vue'
@@ -20,7 +21,8 @@ const flagError = ref(false)
 const challenges = ref([])
 const defeatLog = ref([])
 const credentials = ref(null)
-const copiedPassword = ref(false)
+// '' | 'copied' | 'failed', shown on the copy button for two seconds
+const copyState = ref('')
 
 const difficultyColor = (name) => {
   const c = challenges.value.find((ch) => ch.name === name)
@@ -97,14 +99,12 @@ const fetchCredentials = async () => {
   }
 }
 
-const copyPassword = () => {
-  if (credentials.value?.rootPassword) {
-    navigator.clipboard.writeText(credentials.value.rootPassword)
-    copiedPassword.value = true
-    setTimeout(() => {
-      copiedPassword.value = false
-    }, 2000)
-  }
+const copyPassword = async () => {
+  if (!credentials.value?.rootPassword) return
+  copyState.value = (await copyText(credentials.value.rootPassword)) ? 'copied' : 'failed'
+  setTimeout(() => {
+    copyState.value = ''
+  }, 2000)
 }
 
 const fetchGame = async (silent = false) => {
@@ -383,7 +383,13 @@ onUnmounted(() => {
                     >{{ credentials.rootPassword }}</code
                   >
                   <button @click="copyPassword" class="secondary-button text-xs px-3 py-1.5">
-                    {{ copiedPassword ? 'Copied!' : 'Copy' }}
+                    {{
+                      copyState === 'copied'
+                        ? 'Copied!'
+                        : copyState === 'failed'
+                          ? 'Copy failed, select it manually'
+                          : 'Copy'
+                    }}
                   </button>
                 </div>
               </div>

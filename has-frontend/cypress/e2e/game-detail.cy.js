@@ -306,6 +306,56 @@ describe('Game Detail Page', () => {
 
   // ── Game Not Found ─────────────────────────────────────────────────────
 
+  describe('Copy root password', () => {
+    const password = 'Qy7idcZAD5aUBaiPhGHOp05H'
+
+    // onBeforeLoad prepares the window before the app starts
+    const visitRunningGame = (onBeforeLoad) => {
+      cy.login('testuser')
+      stubGameAPIs(runningGame)
+      cy.intercept('GET', '/api/games/1/credentials', {
+        statusCode: 200,
+        body: { rootPassword: password, ipAddress: '10.200.1.2' },
+      }).as('getCredentials')
+      cy.visit('/game/1', { onBeforeLoad })
+      cy.wait('@getCredentials')
+    }
+
+    it('copies with the clipboard API where it exists (HTTPS, localhost)', () => {
+      visitRunningGame((win) => {
+        cy.stub(win.navigator.clipboard, 'writeText').resolves().as('writeText')
+      })
+
+      cy.contains('button', 'Copy').click()
+
+      cy.get('@writeText').should('have.been.calledWith', password)
+      cy.contains('button', 'Copied!')
+    })
+
+    it('falls back to execCommand over plain HTTP, where navigator.clipboard is missing', () => {
+      visitRunningGame((win) => {
+        Object.defineProperty(win.navigator, 'clipboard', { value: undefined, configurable: true })
+        cy.stub(win.document, 'execCommand').returns(true).as('execCommand')
+      })
+
+      cy.contains('button', 'Copy').click()
+
+      cy.get('@execCommand').should('have.been.calledWith', 'copy')
+      cy.contains('button', 'Copied!')
+    })
+
+    it('says so when copying is not possible at all', () => {
+      visitRunningGame((win) => {
+        Object.defineProperty(win.navigator, 'clipboard', { value: undefined, configurable: true })
+        cy.stub(win.document, 'execCommand').returns(false)
+      })
+
+      cy.contains('button', 'Copy').click()
+
+      cy.contains('button', 'Copy failed, select it manually')
+    })
+  })
+
   describe('Game Not Found', () => {
     it('shows "Game not found" for invalid game ID', () => {
       cy.login('testuser')

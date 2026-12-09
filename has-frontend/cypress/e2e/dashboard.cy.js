@@ -204,6 +204,25 @@ describe('Dashboard', () => {
       cy.wait('@createGame')
       cy.contains('h2', 'Create New Game').should('not.exist')
     })
+
+    it('refuses two teams with the same name and sends nothing', () => {
+      cy.intercept('POST', '/api/games/create', cy.spy().as('createGame'))
+      const alert = cy.stub().as('alert')
+      cy.on('window:alert', alert)
+
+      cy.contains('button', '+ Create Game').click()
+      cy.get('input[placeholder="Enter match name..."]').type('New Game')
+      cy.contains('button', '+ Add Team').click()
+      cy.contains('button', '+ Add Team').click()
+      // same name apart from case and spaces, like the backend compares
+      cy.get('input[placeholder="Team Name"]').eq(0).type('red')
+      cy.get('input[placeholder="Team Name"]').eq(1).type(' Red ')
+      cy.contains('button', /^\s*Create Game\s*$/).click()
+
+      cy.get('@alert').should('have.been.calledWith', 'Team names must be unique.')
+      cy.get('@createGame').should('not.have.been.called')
+      cy.contains('h2', 'Create New Game').should('be.visible')
+    })
   })
 
   // ── Add Friends ────────────────────────────────────────────────────────

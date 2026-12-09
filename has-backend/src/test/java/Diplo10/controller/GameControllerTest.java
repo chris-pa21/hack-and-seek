@@ -309,6 +309,25 @@ class GameControllerTest {
         verify(gameRepository, never()).save(any());
     }
 
+    @Test
+    @WithMockUser(username = "alice")
+    @DisplayName("two teams with the same name are rejected before anything is saved")
+    void duplicateTeamNamesAreRejected() throws Exception {
+        stubChallenges();
+
+        // same name apart from case and spaces: both would show as "red"
+        mockMvc.perform(post("/api/games/create").with(csrf())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"g\",\"teams\":["
+                                + "{\"name\":\"red\",\"challenge\":\"ping-me\",\"players\":[\"alice\"]},"
+                                + "{\"name\":\" Red \",\"challenge\":\"ping-me\",\"players\":[\"bob\"]}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Two teams are named Red"));
+
+        verify(gameRepository, never()).save(any());
+        verify(teamRepository, never()).save(any());
+    }
+
     // ── removed endpoints ───────────────────────────────────────────────
 
     @Test

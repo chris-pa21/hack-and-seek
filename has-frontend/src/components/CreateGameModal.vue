@@ -86,6 +86,12 @@ const handleCreate = () => {
     alert('All teams must have a name.')
     return
   }
+  // compared like the backend does: two teams of the same name would share one database row
+  const teamNames = teams.value.map(t => t.name.trim().toLowerCase())
+  if (new Set(teamNames).size !== teamNames.length) {
+    alert('Team names must be unique.')
+    return
+  }
   emit('create', {
     name: gameName.value.trim(),
     teams: teams.value.map(t => ({

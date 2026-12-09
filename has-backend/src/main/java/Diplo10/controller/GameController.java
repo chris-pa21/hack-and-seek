@@ -22,7 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -223,6 +225,11 @@ public class GameController {
      * one of the challenge images the platform offers: the name is handed to
      * Docker as an image to run, so anything else would let a creator start
      * any image present on the host.
+     * <p>
+     * Team names must be unique within the game: a team's id is its name plus
+     * the game id, so two teams of the same name would map to the same row
+     * and corrupt each other. Compared trimmed and ignoring
+     * case, since {@code red} and {@code Red} look the same on the leaderboard.
      */
     private void validate(CreateGameRequest req) {
         if (req.teams() == null) {
@@ -231,7 +238,12 @@ public class GameController {
         Set<String> challenges = imageService.listChallengeImages().stream()
                 .map(ChallengeDTO::name)
                 .collect(Collectors.toSet());
+        Set<String> teamNames = new HashSet<>();
         for (CreateGameRequest.TeamRequest team : req.teams()) {
+            String teamName = team.name() == null ? "" : team.name().strip();
+            if (!teamNames.add(teamName.toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("Two teams are named " + teamName);
+            }
             if (team.players() == null) {
                 throw new IllegalArgumentException("Team " + team.name() + " needs a list of players");
             }

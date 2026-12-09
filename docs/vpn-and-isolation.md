@@ -90,6 +90,7 @@ player; there is no parameter for other users.
 [Interface]
 PrivateKey = <player's private key>
 Address = 10.8.19.x/32
+MTU = 1280
 
 [Peer]
 PublicKey = <server's public key>
@@ -97,6 +98,16 @@ Endpoint = <VPN_SERVER_ENDPOINT>
 AllowedIPs = 10.8.19.0/24, 10.200.0.0/16
 PersistentKeepalive = 25
 ```
+
+`MTU = 1280` keeps the tunnel packets small enough for connections that
+carry less than 1500 bytes (DSL/PPPoE, DS-Lite, mobile networks). With
+WireGuard's default of 1420 the encrypted packets are about 1500 bytes; on
+such connections they are dropped without an error, because path MTU
+discovery often fails for tunnelled UDP. Small packets still pass, so ping
+and the challenge web pages work while SSH hangs at its first large packet
+(`expecting SSH2_MSG_KEX_ECDH_REPLY`; the post-quantum key exchange of
+current OpenSSH sends over 1 KB). This only shows up over the real internet,
+not when client and server run on the same machine.
 
 ## VPN manager
 

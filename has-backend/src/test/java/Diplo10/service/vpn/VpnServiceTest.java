@@ -73,6 +73,19 @@ class VpnServiceTest {
     }
 
     @Test
+    @DisplayName("the config sets MTU 1280, so large packets like SSH's key exchange survive DSL and DS-Lite")
+    void configSetsASafeMtu() {
+        wireguardPrints(SERVER_KEY + "\n");
+
+        String config = vpnService.generateConfig(alice);
+
+        assertThat(config).contains("[Interface]\n")
+                .contains("MTU = 1280\n");
+        // MTU belongs to the client's own interface, not to the server peer
+        assertThat(config.indexOf("MTU = 1280")).isLessThan(config.indexOf("[Peer]"));
+    }
+
+    @Test
     @DisplayName("no config is built while the WireGuard server is down")
     void noConfigWithoutWireguard() {
         wireguardPrints("");

@@ -140,6 +140,7 @@ are reachable through an SSH tunnel, e.g. `ssh -L 8081:127.0.0.1:8081 <server>`.
 | Players reach nothing after a WireGuard restart | wait about 20–30 s until `VpnResyncService` has restored everything |
 | All players are logged out | the backend was restarted; sessions live in memory only |
 | All players must download their config again | `config/server/` was deleted, the server has new keys |
+| Ping and HTTP to the challenges work, SSH hangs at `expecting SSH2_MSG_KEX_ECDH_REPLY` | tunnel packets too large for the player's connection; configs downloaded before the `MTU = 1280` line was added need to be downloaded again |
 
 ## Conventions
 

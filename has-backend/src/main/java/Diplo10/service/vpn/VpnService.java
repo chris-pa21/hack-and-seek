@@ -23,6 +23,8 @@ public class VpnService {
      */
     private static final String WG_CONTAINER = "has-wireguard-server";
     private static final String WG_INTERFACE = "wg0";
+    /** Tunnel MTU in every player config; see {@link #generateConfig}. */
+    static final int CLIENT_MTU = 1280;
 
     /** WireGuard public keys: 32 bytes, base64-encoded. */
     private static final Pattern WG_KEY = Pattern.compile("[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=");
@@ -187,6 +189,13 @@ public class VpnService {
      * The AllowedIPs covers the VPN subnet and the Docker bridge range so that
      * traffic to challenge containers is routed through the tunnel.
      * Actual access is enforced by iptables rules on the WireGuard host.
+     * <p>
+     * {@code MTU = 1280}: with the default 1420 the tunnel packets are about
+     * 1500 bytes and get lost on connections that carry less (DSL/PPPoE,
+     * DS-Lite, mobile), where path MTU discovery often fails for tunnelled
+     * UDP. Small packets still pass, so ping and the challenge web pages
+     * worked while SSH hung at its first large packet (the post-quantum key
+     * exchange of current OpenSSH). 1280 fits practically everywhere.
      *
      * @throws VpnUnavailableException if the WireGuard server is not running
      */
@@ -197,7 +206,8 @@ public class VpnService {
 
         return "[Interface]\n" +
                "PrivateKey = " + privateKey + "\n" +
-               "Address = " + player.getVpnIp() + "/32\n\n" +
+               "Address = " + player.getVpnIp() + "/32\n" +
+               "MTU = " + CLIENT_MTU + "\n\n" +
                "[Peer]\n" +
                "PublicKey = " + serverPub + "\n" +
                "Endpoint = " + endpoint + "\n" +

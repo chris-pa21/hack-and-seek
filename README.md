@@ -20,7 +20,9 @@ Patching is encouraged; simply closing ports or breaking the service is
 penalised. Every game runs in its own network, isolated through WireGuard:
 players only reach the containers of the game they are in.
 
-<!-- Screenshot to follow: docs/images/ -->
+<p align="center">
+  <img src="docs/images/game-running.png" alt="A running game: machine credentials, flag submission, leaderboard and defeat log" width="640">
+</p>
 
 ## Features
 
@@ -129,6 +131,10 @@ Only the frontend and the WireGuard port are open to the outside. Adminer
    others through the VPN.
 5. **Submit flags** – the last team standing wins.
 
+<p align="center">
+  <img src="docs/images/game-over.png" alt="A finished game: the winner, the final leaderboard and a defeat log with a disqualification" width="640">
+</p>
+
 In detail: [docs/game-lifecycle.md](docs/game-lifecycle.md). Guides for
 players are in the [wiki](https://github.com/chris-pa21/hack-and-seek/wiki).
 
@@ -143,7 +149,7 @@ cd has-backend && cp env-example .env   # fill in the values
 # Tests
 cd has-backend && ./gradlew test        # 159 tests, H2 in memory
 pytest has-vpn                          # 39 tests for the VPN manager
-cd has-frontend && npm run cy:run       # 77 Cypress e2e tests, API stubbed
+cd has-frontend && npm run cy:run       # 79 Cypress e2e tests, API stubbed
 ```
 
 More: [docs/development.md](docs/development.md).

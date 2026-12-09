@@ -94,6 +94,23 @@ class MonitoringServiceTest {
         assertThat(bravo.getScore()).isZero();
     }
 
+    @Test
+    @DisplayName("disqualifying the only team of a one-team game ends it without a winner")
+    void oneTeamGameEndsWhenItsTeamIsDisqualified() {
+        game.setTeam_list(new ArrayList<>(List.of(alpha)));
+        when(gameRepository.findAll()).thenReturn(List.of(game));
+        when(containerRepository.findByGameAndDisqualifiedFalse(game))
+                .thenReturn(List.of(container(alpha)));
+        // alpha's container no longer answers, so its flag check fails
+        when(dockerClient.execCreateCmd("container-alpha"))
+                .thenThrow(new RuntimeException("container is not running"));
+
+        monitoringService.monitorContainers();
+
+        assertThat(alpha.isDisqualified()).isTrue();
+        verify(gameService).endGame(game, null);
+    }
+
     // ── service availability (service_check label) ────────────────────
 
     @Test

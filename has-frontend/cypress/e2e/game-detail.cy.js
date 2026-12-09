@@ -343,6 +343,44 @@ describe('Game Detail Page', () => {
     })
   })
 
+  describe('Game over banner', () => {
+    const finishedGame = { ...runningGame, finishedAt: '2025-01-01T13:00:00', winnerTeam: null }
+
+    it('says No winner, not Draw, when every team was disqualified', () => {
+      const game = {
+        ...finishedGame,
+        teams: [{ ...runningGame.teams[0], defeated: true, disqualified: true }],
+      }
+      cy.login('testuser')
+      stubGameAPIs(game)
+      cy.visit('/game/1')
+      cy.wait('@getGame')
+
+      cy.contains('Game Over')
+      cy.contains('No winner')
+      cy.contains('every team was disqualified')
+      cy.contains('Draw').should('not.exist')
+    })
+
+    it('still says Draw when the game was stopped on a tie', () => {
+      const game = {
+        ...finishedGame,
+        teams: [
+          { ...runningGame.teams[0], score: 100 },
+          { ...runningGame.teams[1], score: 100 },
+        ],
+      }
+      cy.login('testuser')
+      stubGameAPIs(game)
+      cy.visit('/game/1')
+      cy.wait('@getGame')
+
+      cy.contains('Game Over')
+      cy.contains('Draw')
+      cy.contains('No winner').should('not.exist')
+    })
+  })
+
   describe('Copy root password', () => {
     const password = 'Qy7idcZAD5aUBaiPhGHOp05H'
 

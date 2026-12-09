@@ -227,6 +227,10 @@ public class MonitoringService {
 
         if (remainingTeams.size() == 1) {
             gameService.endGame(game, remainingTeams.get(0));
+        } else if (remainingTeams.isEmpty()) {
+            // A one-team game: nobody is left to win. End it like a stop would,
+            // or it stays running without containers until the creator stops it.
+            gameService.endGame(game, null);
         }
 
         System.out.println("DISQUALIFIED team " + team.getName()

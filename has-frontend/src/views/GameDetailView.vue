@@ -81,6 +81,12 @@ const disqualifiedTeams = computed(() => {
   return teams.value.filter((t) => t.disqualified)
 })
 
+// A game ended by disqualifying every team (a one-team game) has no winner,
+// but calling that a draw would be wrong
+const everyTeamDisqualified = computed(() => {
+  return teams.value.length > 0 && disqualifiedTeams.value.length === teams.value.length
+})
+
 const fetchDefeatLog = async () => {
   try {
     const res = await GameService.getDefeatLog(gameId)
@@ -352,6 +358,9 @@ onUnmounted(() => {
             <p v-if="winnerTeam" class="text-lg text-[#E0E6F0]">
               <span class="font-bold text-[#00C853]">{{ displayTeamName(winnerTeam) }}</span>
               wins!
+            </p>
+            <p v-else-if="everyTeamDisqualified" class="text-lg text-[#E0E6F0]">
+              <span class="font-bold text-[#DC0B00]">No winner</span>: every team was disqualified
             </p>
             <p v-else class="text-lg text-[#E0E6F0]">
               It's a <span class="font-bold text-[#9333EA]">Draw</span>!

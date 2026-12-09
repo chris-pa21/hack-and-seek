@@ -472,9 +472,12 @@ onUnmounted(() => {
             class="grid grid-cols-12 items-center px-6 py-4 border-b border-gray-800 transition-colors"
             :class="[
               idx % 2 === 0 ? 'bg-[#0F172A]/40' : '',
-              team.defeated
-                ? 'border-l-4 border-l-[#DC0B00] opacity-60'
-                : 'border-l-4 border-l-transparent',
+              // a disqualified team is also marked defeated, so check it first
+              team.disqualified
+                ? 'border-l-4 border-l-[#9333EA] opacity-60'
+                : team.defeated
+                  ? 'border-l-4 border-l-[#DC0B00] opacity-60'
+                  : 'border-l-4 border-l-transparent',
             ]"
           >
             <span
@@ -488,7 +491,12 @@ onUnmounted(() => {
             <span class="col-span-3 font-semibold text-[#E0E6F0] flex items-center gap-2">
               {{ displayTeamName(team.name) }}
               <span
-                v-if="team.defeated"
+                v-if="team.disqualified"
+                class="text-xs px-2 py-0.5 rounded-md bg-[#9333EA]/10 border border-[#9333EA]/30 text-[#9333EA]"
+                >Disqualified</span
+              >
+              <span
+                v-else-if="team.defeated"
                 class="text-xs px-2 py-0.5 rounded-md bg-[#DC0B00]/10 border border-[#DC0B00]/30 text-[#DC0B00]"
                 >Defeated</span
               >

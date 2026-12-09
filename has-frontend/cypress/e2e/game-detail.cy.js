@@ -306,6 +306,43 @@ describe('Game Detail Page', () => {
 
   // ── Game Not Found ─────────────────────────────────────────────────────
 
+  describe('Team status badges', () => {
+    it('shows Disqualified, not Defeated, for a disqualified team', () => {
+      const game = {
+        ...runningGame,
+        teams: [
+          runningGame.teams[0],
+          { ...runningGame.teams[1], defeated: true, disqualified: true },
+        ],
+      }
+      cy.login('testuser')
+      stubGameAPIs(game)
+      cy.visit('/game/1')
+      cy.wait('@getGame')
+
+      cy.contains('Beta').parent().within(() => {
+        cy.contains('Disqualified')
+        cy.contains('Defeated').should('not.exist')
+      })
+    })
+
+    it('shows Defeated for a team whose flag was captured', () => {
+      const game = {
+        ...runningGame,
+        teams: [runningGame.teams[0], { ...runningGame.teams[1], defeated: true, disqualified: false }],
+      }
+      cy.login('testuser')
+      stubGameAPIs(game)
+      cy.visit('/game/1')
+      cy.wait('@getGame')
+
+      cy.contains('Beta').parent().within(() => {
+        cy.contains('Defeated')
+        cy.contains('Disqualified').should('not.exist')
+      })
+    })
+  })
+
   describe('Copy root password', () => {
     const password = 'Qy7idcZAD5aUBaiPhGHOp05H'
 

@@ -348,7 +348,6 @@ onUnmounted(() => {
           class="bg-[#1F2937] rounded-2xl overflow-hidden border border-[#9333EA]/30"
         >
           <div class="px-6 py-8 text-center space-y-4">
-            <div class="text-5xl">&#127942;</div>
             <h2 class="text-3xl font-bold text-[#FCD34D]">Game Over</h2>
             <p v-if="winnerTeam" class="text-lg text-[#E0E6F0]">
               <span class="font-bold text-[#00C853]">{{ displayTeamName(winnerTeam) }}</span>

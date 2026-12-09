@@ -50,7 +50,7 @@ onMounted(() => {
   >
     <div class="flex flex-col items-center justify-center w-full gap-y-2 text-center">
       <h2 class="font-bold text-3xl text-[#E0E6F0] flex items-center gap-3">
-        <span class="text-blue-500">🛡️</span> VPN Settings
+        VPN Settings
       </h2>
       <p class="text-[#94A3B8] text-sm">Secure access to game networks (10.200.x.x)</p>
     </div>
@@ -84,7 +84,7 @@ onMounted(() => {
         @click="downloadConfig"
         class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-blue-900/40 flex items-center justify-center gap-3 transform active:scale-[0.98]"
       >
-        📥 Download {{ auth.user?.username || auth.user?.player }}-wg.conf
+        Download {{ auth.user?.username || auth.user?.player }}-wg.conf
       </button>
     </div>
 

@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { userAuthStore } from '@/stores/auth'
 
 const router = useRouter()
-const authStore = userAuthStore() // ✅ Anderer Name!
+const authStore = userAuthStore()
 
 const MIN_PASSWORD_LENGTH = 8
 

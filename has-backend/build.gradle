@@ -1,6 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '3.5.6'
+	id 'org.springframework.boot' version '3.5.16'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -30,19 +30,19 @@ dependencies {
 
     implementation 'org.springframework.boot:spring-boot-starter-security'
 
-    compileOnly 'org.projectlombok:lombok:1.18.30'
-    annotationProcessor 'org.projectlombok:lombok:1.18.30'
-    testCompileOnly 'org.projectlombok:lombok:1.18.30'
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
+    testCompileOnly 'org.projectlombok:lombok:1.18.48'
 	// Docker-Java 3.7.0 (defaults to Docker API 1.44+)
-	implementation 'com.github.docker-java:docker-java-api:3.7.0'
-	implementation 'com.github.docker-java:docker-java-core:3.7.0'
-	implementation 'com.github.docker-java:docker-java-transport-httpclient5:3.7.0'
+	implementation 'com.github.docker-java:docker-java-api:3.7.1'
+	implementation 'com.github.docker-java:docker-java-core:3.7.1'
+	implementation 'com.github.docker-java:docker-java-transport-httpclient5:3.7.1'
 
 	// Monitoring
 	implementation 'io.micrometer:micrometer-registry-prometheus'
 
     // Utils
-    implementation 'org.modelmapper:modelmapper:3.1.1'
+    implementation 'org.modelmapper:modelmapper:3.2.8'
 
     // .env file support
     implementation 'me.paulschwarz:spring-dotenv:4.0.0'
